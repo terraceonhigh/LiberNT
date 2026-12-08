@@ -596,7 +596,6 @@ void UXTHEME_UninitSystem(void)
 void UXTHEME_ReloadTheme(BOOL load)
 {
     UXTHEME_ReloadWidgets();
-    UXTHEME_ReloadDefaultStyle();
     if (load)
         UXTHEME_LoadTheme(FALSE);
     else
@@ -834,6 +833,11 @@ static void UXTHEME_ApplyLiquidProperties(HWND hwnd, LPCWSTR classList,
 
     if (!IsWindow(hwnd) || GetAncestor(hwnd, GA_ROOT) != hwnd)
         return;
+    if ((flags & OTD_NONCLIENT) && UXTHEME_WidgetStyleDrawsFrames())
+    {
+        UXTHEME_ClearLiquidProperties(hwnd, DWM_BACKDROP_REGION_NONCLIENT);
+        return;
+    }
     if (flags & OTD_NONCLIENT)
     {
         role = L"NonClient";
@@ -1206,6 +1210,12 @@ BOOL WINAPI IsThemePartDefined(HTHEME hTheme, int iPartId, int iStateId)
 
     SetLastError(NO_ERROR);
 #ifdef __REACTOS__
+    {
+        BOOL defined;
+
+        if (iPartId > 0 && !iStateId && UXTHEME_IsPartDefined(hTheme, iPartId, &defined))
+            return defined;
+    }
     return iPartId > 0 && !iStateId && MSSTYLES_FindPart(hTheme, iPartId);
 #else
     return !iStateId && MSSTYLES_FindPart(hTheme, iPartId);
